@@ -1,0 +1,38 @@
+name: Deploy ASP.NET Core 8 to Somee
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8.0
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish project
+        run: dotnet publish -c Release -o ./publish
+
+      - name: Put app offline
+        run: |
+          echo "Updating..." > app_offline.htm
+          curl -T app_offline.htm "ftp://${{ secrets.FTP_SERVER }}/www.phuonguyenstu.somee.com/app_offline.htm" --user "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" || true
+
+      - name: Deploy via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./publish/
+          server-dir: /www.phuonguyenstu.somee.com/
+
+      - name: Bring app back online
+        run: |
+          curl -Q "DELE /www.phuonguyenstu.somee.com/app_offline.htm" "ftp://${{ secrets.FTP_SERVER }}/" --user "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" || true
