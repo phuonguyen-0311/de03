@@ -1,0 +1,29 @@
+services:
+  web:
+    image: phuonguyen0311/de03:1.0
+    container_name: de03-web
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    networks:
+      - de03-net
+
+  db:
+    image: mysql:8.0
+    container_name: de03-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: de03_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - de03-net
+
+volumes:
+  mysql_data:
+
+networks:
+  de03-net:
+    driver: bridge
+
